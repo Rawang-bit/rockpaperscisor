@@ -2,56 +2,55 @@ package rps
 
 import "math/rand"
 
+// Round contains the result of one Rock, Paper, Scissors round.
 type Round struct {
-	Winner         int
-	ComputerChoice string
-	RoundResult    string
+	Winner         int    `json:"winner"`
+	ComputerChoice string `json:"computerChoice"`
+	RoundResult    string `json:"roundResult"`
 }
 
 const (
-	ROCK         = 0 //beats scissors. (scissors +1) % 3 = 0
-	PAPER        = 1 //beats rock. (rock + 1) % 3 = 1
-	SCISSORS     = 2 //beats paper. (paper + 1) % 3 = 2
-	PLAYERWINS   = 1 // game result value if player wins
-	COMPUTERWINS = 2 // game result value if computer wins
-	DRAW         = 3 // game result value if it is draw
+	Rock     = 0
+	Paper    = 1
+	Scissors = 2
 )
 
-// returns game result, computer choice, roundresult
-func PlayRound(playerValue int) Round {
-	// get random value for computer choice
-	computerValue := rand.Intn(3)
-	computerChoice := ""
-	roundResult := ""
-	winner := 0
-	var result Round
+const (
+	PlayerWins   = 1
+	ComputerWins = 2
+	Draw         = 3
+)
 
-	//check what computer choses
-	switch computerValue {
-	case ROCK:
-		computerChoice = "Computer chose ROCK"
-	case PAPER:
-		computerChoice = "Computer chose PAPER"
-	case SCISSORS:
-		computerChoice = "Computer chose SCISSORS"
-	default:
+var choiceNames = map[int]string{
+	Rock:     "ROCK",
+	Paper:    "PAPER",
+	Scissors: "SCISSORS",
+}
+
+// PlayRound compares the player's choice with a random computer choice.
+func PlayRound(playerChoice int) Round {
+	computerChoice := rand.Intn(3)
+
+	result := Round{
+		ComputerChoice: "Computer chose " + choiceNames[computerChoice],
+	}
+
+	// Same choices mean the round is a draw.
+	if playerChoice == computerChoice {
+		result.Winner = Draw
+		result.RoundResult = "It's a draw"
 		return result
 	}
 
-	//check winner
-
-	if playerValue == computerValue {
-		roundResult = "It's a draw"
-		winner = DRAW //3
-	} else if playerValue == (computerValue+1)%3 {
-		roundResult = "Player wins!"
-		winner = PLAYERWINS //1
-	} else {
-		roundResult = "Computer wins!"
-		winner = COMPUTERWINS //2
+	// In this game, each choice beats the previous choice in the cycle:
+	// Paper beats Rock, Scissors beats Paper, and Rock beats Scissors.
+	if playerChoice == (computerChoice+1)%3 {
+		result.Winner = PlayerWins
+		result.RoundResult = "Player wins!"
+		return result
 	}
 
-	result = Round{Winner: winner, ComputerChoice: computerChoice, RoundResult: roundResult}
+	result.Winner = ComputerWins
+	result.RoundResult = "Computer wins!"
 	return result
-
 }

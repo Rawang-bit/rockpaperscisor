@@ -6,45 +6,59 @@
     <script src="https://cdn.tailwindcss.com"></script>
     <title>Rock, Paper, Scissors</title>
 </head>
-
 <body class="bg-gradient-to-br from-[#1e3c72] to-[#2a5298] min-h-screen flex items-center justify-center font-sans text-white">
-
-    <div class="max-w-md w-full mx-4 p-8 bg-white/10 backdrop-blur-md rounded-2xl shadow-2xl border border-white/20 text-center">
+    <main class="max-w-md w-full mx-4 p-8 bg-white/10 backdrop-blur-md rounded-2xl shadow-2xl border border-white/20 text-center">
         <h1 class="text-3xl font-bold mb-4">Rock, Paper, Scissors</h1>
-        
+
         <hr class="border-white/30 my-4">
-        
-        <div class="space-y-2 text-lg">
+
+        <!-- Game status messages are updated after each player choice. -->
+        <section class="space-y-2 text-lg" aria-live="polite">
             <p id="player_choice">Make your move!</p>
             <p id="computer_choice">Waiting for opponent...</p>
-        </div>
+            <p id="result" class="text-2xl font-black mt-4 h-8 text-rose-400">&nbsp;</p>
+        </section>
 
-        <p id="result" class="text-2xl font-black mt-4 h-8 text-rose-400">&nbsp;</p>
-        
         <hr class="border-white/30 my-4">
-        
+
         <p class="mb-6 opacity-80">Choose rock, paper, or scissors!</p>
-        
-        <div class="flex flex-wrap justify-center gap-4">
-            <button onclick="choose(0);" class="w-28 py-2 font-bold rounded-lg border-2 border-gray-900 bg-gray-900/10 hover:bg-gray-900 hover:text-white transition-all duration-300 hover:scale-110">Rock</button>
-            <button onclick="choose(1);" class="w-28 py-2 font-bold rounded-lg border-2 border-rose-500 text-rose-500 hover:bg-rose-500 hover:text-white transition-all duration-300 hover:scale-110">Paper</button>
-            <button onclick="choose(2);" class="w-28 py-2 font-bold rounded-lg border-2 border-emerald-500 text-emerald-500 hover:bg-emerald-500 hover:text-white transition-all duration-300 hover:scale-110">Scissors</button>
-        </div>
-    </div>
+
+        <!-- Each button sends a numeric choice to the Go backend. -->
+        <section class="flex flex-wrap justify-center gap-4" aria-label="Game choices">
+            <button type="button" data-choice="0" class="choice-btn w-28 py-2 font-bold rounded-lg border-2 border-gray-900 bg-gray-900/10 hover:bg-gray-900 hover:text-white transition-all duration-300 hover:scale-110">Rock</button>
+            <button type="button" data-choice="1" class="choice-btn w-28 py-2 font-bold rounded-lg border-2 border-rose-500 text-rose-500 hover:bg-rose-500 hover:text-white transition-all duration-300 hover:scale-110">Paper</button>
+            <button type="button" data-choice="2" class="choice-btn w-28 py-2 font-bold rounded-lg border-2 border-emerald-500 text-emerald-500 hover:bg-emerald-500 hover:text-white transition-all duration-300 hover:scale-110">Scissors</button>
+        </section>
+    </main>
 
     <script>
-        function choose(x) {
-            const choices = ['Rock', 'Paper', 'Scissors'];
-            
-            fetch(`/play?c=${x}`)
-                .then(res => res.json())
-                .then(data => {
-                    document.getElementById("player_choice").innerHTML = `You clicked <strong>${choices[x]}</strong>`;
-                    document.getElementById("computer_choice").innerHTML = data.ComputerChoice;
-                    document.getElementById("result").innerHTML = data.RoundResult;
-                })
-                .catch(err => console.error("Error playing game:", err));
+        const choices = ['Rock', 'Paper', 'Scissors'];
+        const playerChoiceText = document.getElementById('player_choice');
+        const computerChoiceText = document.getElementById('computer_choice');
+        const resultText = document.getElementById('result');
+
+        // Sends the selected choice to the server and displays the returned result.
+        async function playRound(choice) {
+            try {
+                const response = await fetch(`/play?c=${choice}`);
+
+                if (!response.ok) {
+                    throw new Error('Unable to play round');
+                }
+
+                const data = await response.json();
+                playerChoiceText.innerHTML = `You clicked <strong>${choices[choice]}</strong>`;
+                computerChoiceText.textContent = data.computerChoice;
+                resultText.textContent = data.roundResult;
+            } catch (error) {
+                resultText.textContent = 'Something went wrong. Please try again.';
+                console.error('Error playing game:', error);
+            }
         }
+
+        document.querySelectorAll('.choice-btn').forEach((button) => {
+            button.addEventListener('click', () => playRound(Number(button.dataset.choice)));
+        });
     </script>
 </body>
 </html>

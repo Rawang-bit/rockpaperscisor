@@ -2,7 +2,6 @@ package main
 
 import (
 	"encoding/json"
-	"fmt"
 	"html/template"
 	"log"
 	"net/http"
@@ -10,55 +9,53 @@ import (
 	"strconv"
 )
 
-func homePage(w http.ResponseWriter, r *http.Request) {
-	
-	tmpl, err := template.ParseFiles("index.html")
+const port = ":8080"
 
-	if err != nil {
-		log.Println(err)
+// homePage loads and displays the main game page.
+func homePage(w http.ResponseWriter, r *http.Request) {
+	// Only allow the root page to be opened here.
+	if r.URL.Path != "/" {
+		http.NotFound(w, r)
 		return
 	}
 
-	err = tmpl.Execute(w, nil)
+	tmpl, err := template.ParseFiles("index.html")
 	if err != nil {
-		log.Println(err)
+		log.Println("template error:", err)
+		http.Error(w, "Unable to load page", http.StatusInternalServerError)
 		return
+	}
+
+	if err := tmpl.Execute(w, nil); err != nil {
+		log.Println("template execute error:", err)
+		http.Error(w, "Unable to display page", http.StatusInternalServerError)
 	}
 }
 
+// playHandler receives the player's choice and returns the round result as JSON.
 func playHandler(w http.ResponseWriter, r *http.Request) {
+	choiceValue := r.URL.Query().Get("c")
 
-	//extract the user choice value from query string
-	str_value := r.URL.Query().Get("c")
-	//convert string to int
-	userChoice, _ := strconv.Atoi(str_value)
-	result := rps.PlayRound(userChoice) //player choses paper
-	jsObj, err := json.Marshal(result)
-	if err != nil {
-		log.Println(err)
+	playerChoice, err := strconv.Atoi(choiceValue)
+	if err != nil || playerChoice < rps.Rock || playerChoice > rps.Scissors {
+		http.Error(w, "Invalid choice", http.StatusBadRequest)
 		return
 	}
-	w.Header().Set("content-type", "application/json")
-	w.Write(jsObj)
 
-	// winner, cp, rr := rps.PlayRound(1) //player choses paper
-	// fmt.Println("winner:", winner)
-	// fmt.Println("computer choice:", cp)
-	// fmt.Println("round result:", rr)
+	result := rps.PlayRound(playerChoice)
 
+	w.Header().Set("Content-Type", "application/json")
+	if err := json.NewEncoder(w).Encode(result); err != nil {
+		log.Println("json encode error:", err)
+	}
 }
 
 func main() {
-	var port = 8080
 	http.HandleFunc("/", homePage)
 	http.HandleFunc("/play", playHandler)
 
-	log.Println("Starting web server on Port ", port)
-	http.ListenAndServe(":8080", nil)
-
-	if err := http.ListenAndServe("8080", nil); err != nil {
-		fmt.Println("Server error: ", err)
-		return
+	log.Println("Starting web server on port", port)
+	if err := http.ListenAndServe(port, nil); err != nil {
+		log.Fatal("server error:", err)
 	}
-
 }
